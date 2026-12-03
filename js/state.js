@@ -2,7 +2,7 @@
 const SAVE_KEY = 'anime_studio_save_v1';
 
 const G = {
-  version: '1.0.3',
+  version: '1.0.4',
   mode: 'real',
   started: false,
   speed: 0,
@@ -24,6 +24,7 @@ const G = {
   finance: { income: {}, expense: {} },
   totals: { produced: 0, episodes: 0, awards: 0, bestScore: 0, bestRating: 0, bestViews: 0, hired: 0 },
   achievements: {},
+  awards: {},
   flags: {},
   lastMonth: 197001,
   notices: [],
@@ -33,7 +34,7 @@ const G = {
 /* ---------- 财务 ---------- */
 const FIN_CATS = {
   tvFee: 'TV 展费', platformFee: '平台创作费', license: '动画版权', music: '音乐版权',
-  mangaShare: '漫画分成', subsidy: '补助金', otherIn: '其他收入',
+  mangaShare: '漫画分成', subsidy: '补助金', award: '奖项奖金', otherIn: '其他收入',
   salary: '员工薪水', upkeep: '设施维护', production: '制作成本', research: '类型研究',
   mangaLicense: '漫画授权', marketing: '宣传费用', otherOut: '其他支出',
 };
@@ -178,6 +179,7 @@ function newGame(opts) {
   G.ledger = []; G.finance = { income: {}, expense: {} };
   G.totals = { produced: 0, episodes: 0, awards: 0, bestScore: 0, bestRating: 0, bestViews: 0, hired: 0 };
   G.achievements = {};
+  G.awards = {};
   G.flags = {}; G.lastMonth = 197001; G.notices = []; G.log = [];
   G.unlockedTypes = [opts.mainType];
   G.researchCount = 0;
@@ -227,6 +229,7 @@ function applySave(snap) {
   }
   if (!G.notices) G.notices = [];
   if (!G.achievements) G.achievements = {};
+  if (!G.awards) G.awards = {};
   if (!G.totals) G.totals = { produced: 0, episodes: 0, awards: 0, bestScore: 0, bestRating: 0, bestViews: 0, hired: 0 };
   if (G.totals.hired == null) G.totals.hired = 0;
   G.speed = 0;

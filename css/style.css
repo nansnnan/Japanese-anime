@@ -330,7 +330,9 @@ button.chip:hover{border-color:var(--pink-300)}
 .ep-row input{width:100%;padding:7px 10px;border-radius:8px;border:1px solid var(--line);font-size:12.5px;outline:none}
 .ep-row input:focus{border-color:var(--pink-300)}
 
-.song-row{display:grid;grid-template-columns:88px 1fr 1fr 120px 34px;gap:8px;align-items:center;padding:6px 0}
+.song-row{display:grid;grid-template-columns:86px 1fr 78px 108px 80px 1fr 32px;gap:6px;align-items:center;padding:6px 0;min-width:720px}
+.song-scroll{overflow-x:auto}
+.song-head span{font-size:11px;color:var(--ink-3);font-weight:700}
 .song-row select,.song-row input{padding:7px 9px;border-radius:8px;border:1px solid var(--line);font-size:12.5px;outline:none;width:100%}
 .song-row select:focus,.song-row input:focus{border-color:var(--pink-300)}
 .song-row .del{width:28px;height:28px;border-radius:8px;background:var(--pink-50);color:var(--pink-500);font-size:13px}
@@ -377,7 +379,8 @@ button.chip:hover{border-color:var(--pink-300)}
   .form-grid{grid-template-columns:1fr}
   .review-sites{grid-template-columns:repeat(2,1fr)}
   .ep-row{grid-template-columns:40px 1fr 110px 30px}
-  .song-row{grid-template-columns:70px 1fr 1fr 34px}
+  .song-row{grid-template-columns:64px 1fr 64px 84px 64px 1fr 28px;min-width:640px}
+  .song-row .ep-sel{grid-column:auto}
   .song-row .ep-sel{grid-column:1/-1}
 }
 @media (max-width:560px){
@@ -411,3 +414,11 @@ button.chip:hover{border-color:var(--pink-300)}
   .ending-title{font-size:22px}
   .achievement-list{grid-template-columns:1fr}
 }
+
+/* ===== 颁奖礼 ===== */
+.award-card{padding:16px}
+.award-winner{margin-top:10px;padding:9px 12px;border-radius:10px;background:linear-gradient(90deg,var(--pink-50),#fff);border:1px solid var(--pink-100);font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.award-noms{margin-top:8px;display:flex;flex-direction:column;gap:2px}
+.award-nom{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;font-size:12.5px;color:var(--ink-2)}
+.award-nom.win{background:var(--pink-50);font-weight:700;color:var(--pink-600)}
+.award-nom.mine{outline:1px dashed var(--pink-200)}

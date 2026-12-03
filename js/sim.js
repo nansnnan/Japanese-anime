@@ -78,6 +78,12 @@ const Sim = {
     G.works.filter(w => w.status === 'airing').forEach(w => this.tickAiring(w));
 
     if (G.date.d === 1) this.monthly();
+
+    // 年度动画大赏：11/1 提名，12/15 颁奖
+    if (G.date.y >= 2001) {
+      if (G.date.m === 11 && G.date.d === 1 && typeof Awards !== 'undefined') Awards.nominate(G.date.y);
+      if (G.date.m === 12 && G.date.d === 15 && typeof Awards !== 'undefined') Awards.announce(G.date.y);
+    }
   },
 
   tickProject(p) {
@@ -287,8 +293,9 @@ const Sim = {
     // 老作品持续版权收入
     let royalty = 0;
     G.works.filter(w => w.status === 'done').forEach(w => {
-      const age = Math.max(0, y - w.finishedAt.y);
-      const decay = Math.pow(0.94, age * 12 + (y - w.finishedAt.y > 0 ? 0 : 0));
+      const fy = w.finishedAt ? w.finishedAt.y : y;
+      const age = Math.max(0, y - fy);
+      const decay = Math.pow(0.94, age * 12);
       royalty += (w.quality / 100) * 850000 * industryScale(y) * (1 + G.fame / 2500) * Math.max(0.12, decay);
     });
     if (royalty > 0) addMoney(royalty, 'license', '既有作品版权分成', true);

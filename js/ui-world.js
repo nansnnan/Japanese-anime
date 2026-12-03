@@ -478,6 +478,8 @@ Views.settings = function () {
     <div class="card">
       <div class="card-head"><div class="card-title">存档</div></div>
       <div class="list-row"><div class="grow"><div class="t">保存进度</div><div class="s">随时手动保存，每天开始时也会自动保存。</div></div><button class="btn sm" data-action="save">保存</button></div>
+      <div class="list-row"><div class="grow"><div class="t">导出存档</div><div class="s">下载 JSON 文件，方便备份或换设备。</div></div><button class="btn soft sm" data-action="exportSave">导出</button></div>
+      <div class="list-row"><div class="grow"><div class="t">导入存档</div><div class="s">从 JSON 文件恢复进度。</div></div><button class="btn ghost sm" data-action="importSave">导入</button></div>
       <div class="list-row"><div class="grow"><div class="t">读取存档</div><div class="s">覆盖当前进度。</div></div><button class="btn ghost sm" data-action="load">读取</button></div>
       <div class="list-row"><div class="grow"><div class="t">删除存档</div><div class="s">不可恢复。</div></div><button class="btn ghost sm" data-action="wipe">删除</button></div>
       <div class="list-row"><div class="grow"><div class="t">返回标题</div><div class="s">重新选择模式或开始新游戏。</div></div><button class="btn ghost sm" data-action="backTitle">返回</button></div>
@@ -488,9 +490,10 @@ Views.settings = function () {
       <div class="list-row"><div class="grow"><div class="t">模式</div></div><span class="pill ${G.mode === 'real' ? '' : 'warn'}">${G.mode === 'real' ? '现实模式' : '沙盒模式'}</span></div>
       <div class="list-row"><div class="grow"><div class="t">当前日期</div></div><span class="small">${U.dateLabel(G.date)}</span></div>
       <div class="list-row"><div class="grow"><div class="t">公司</div></div><span class="small">${U.esc(G.company.name)}</span></div>
-      <div class="list-row"><div class="grow"><div class="t">更新公告</div><div class="s">查看版本历史与最近改动。</div></div><button class="btn ghost sm" data-action="changelog">查看</button></div>
+          <div class="list-row"><div class="grow"><div class="t">更新公告</div><div class="s">查看版本历史与最近改动。</div></div><button class="btn ghost sm" data-action="changelog">查看</button></div>
     </div>
-  </div>`;
+  </div>
+  <input type="file" id="saveFileInput" accept="application/json,.json" style="display:none">`;
 };
 Actions.save = function () { saveGame(); };
 Actions.load = async function () {
@@ -512,6 +515,52 @@ Actions.backTitle = async function () {
   }
 };
 Actions.changelog = function () { openChangelog(); };
+Actions.exportSave = function () {
+  try {
+    const snap = { ...G };
+    delete snap.worldWorks;
+    const data = JSON.stringify(snap, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const pad = n => String(n).padStart(2, '0');
+    a.href = url;
+    a.download = `anime-studio-${G.company.name}-${G.date.y}${pad(G.date.m)}${pad(G.date.d)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('已导出', '存档文件已开始下载。', 'ok');
+  } catch (e) {
+    toast('导出失败', String(e.message || e), 'bad');
+  }
+};
+Actions.importSave = function () {
+  const input = U.$('#saveFileInput');
+  if (!input) return;
+  input.value = '';
+  input.onchange = () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const snap = JSON.parse(reader.result);
+        if (!snap || !snap.company || !snap.date || !snap.company.name) throw new Error('不是有效的存档文件');
+        if (!(await confirmDialog('导入存档', `将读取「${snap.company.name}」的进度，当前未保存内容会丢失。`, '导入'))) return;
+        applySave(snap);
+        Sim.resume();
+        G.started = true;
+        enterGame();
+        toast('导入成功', `${G.company.name} · ${G.date.y} 年 ${G.date.m} 月`, 'ok');
+      } catch (e) {
+        toast('导入失败', String(e.message || e), 'bad');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+};
 
 /* ===== 成就页面 ===== */
 Views.achievements = function () {
@@ -558,3 +607,56 @@ Views.achievements = function () {
   </div>
   ${sections}`;
 };
+
+/* ===== 颁奖礼 ===== */
+UI.awards = { year: null };
+Views.awards = function () {
+  const years = Object.keys(G.awards || {}).map(Number).sort((a, b) => b - a);
+  if (!years.length) {
+    return `<div class="page-head"><div><div class="page-title">颁奖礼<small>AWARDS</small></div><div class="page-desc">年度动画大赏自 2001 年设立。每年 11 月 1 日公布提名，12 月 15 日颁奖。</div></div></div>
+      <div class="card empty" style="padding:60px 20px"><b>还没有举办过颁奖礼</b>2001 年 11 月 1 日，第一届动画大赏将公布提名。</div>`;
+  }
+  const year = UI.awards.year && G.awards[UI.awards.year] ? UI.awards.year : years[0];
+  const season = G.awards[year];
+  const announced = season.stage === 'announced';
+  let playerNoms = 0, playerWins = 0;
+  AWARDS.forEach(a => {
+    (season.nominations[a.id] || []).forEach(n => { if (n.owner === 'player') playerNoms++; });
+    const w = season.winners[a.id];
+    if (w && w.owner === 'player') playerWins++;
+  });
+  const cards = AWARDS.map(a => {
+    const noms = season.nominations[a.id] || [];
+    const win = season.winners[a.id];
+    return `<div class="card award-card">
+      <div class="flex-between">
+        <div><div class="card-title">${a.name}</div><div class="card-sub">${a.desc}</div></div>
+        <span class="pill ${announced ? 'ok' : ''}">${announced ? '已颁奖' : '提名中'}</span>
+      </div>
+      ${win ? `<div class="award-winner">${win.owner === 'player' ? '<span class="pill">我的</span>' : ''}<b>${U.esc(win.title)}</b><span class="tiny muted"> · 质量 ${typeof win.quality === 'number' ? win.quality.toFixed(1) : win.quality}</span></div>` : ''}
+      <div class="award-noms">
+        ${noms.length ? noms.map((n, i) => `<div class="award-nom ${win && win.id === n.id ? 'win' : ''} ${n.owner === 'player' ? 'mine' : ''}">
+          <span class="tiny muted" style="width:16px">${i + 1}</span>
+          <span class="grow">${U.esc(n.title)}${n.owner === 'player' ? ' <span class="pill">我的</span>' : ''}</span>
+          <span class="tiny muted nowrap">${typeName(n.type)} · ${n.quality}</span>
+        </div>`).join('') : '<div class="tiny muted">无提名</div>'}
+      </div>
+    </div>`;
+  }).join('');
+  const yearBtns = years.map(y => `<button class="tab ${y === year ? 'active' : ''}" data-action="awardYear" data-id="${y}">第 ${y - 2000} 届 · ${y}</button>`).join('');
+  return `
+  <div class="page-head">
+    <div><div class="page-title">颁奖礼<small>AWARDS</small></div><div class="page-desc">年度动画大赏。提名与获奖都会提升知名度，获奖还会提升作品的收视、评分与播放，并发放奖金。</div></div>
+    <span class="pill ${announced ? 'ok' : 'warn'}">${announced ? '第 ' + (year - 2000) + ' 届 · 已颁奖' : '第 ' + (year - 2000) + ' 届 · 提名中'}</span>
+  </div>
+  <div class="tabs">${yearBtns}</div>
+  <div class="grid-4 mb16">
+    <div class="kpi"><div class="k">届数</div><div class="v">第 ${year - 2000} 届</div><div class="d">${year} 年度</div></div>
+    <div class="kpi"><div class="k">提名日</div><div class="v" style="font-size:15px">${season.nominatedAt ? season.nominatedAt.y + '.' + season.nominatedAt.m + '.' + season.nominatedAt.d : '—'}</div><div class="d">11 月 1 日公布</div></div>
+    <div class="kpi"><div class="k">我的提名</div><div class="v">${playerNoms}</div><div class="d">每项提名提升知名度</div></div>
+    <div class="kpi"><div class="k">我的获奖</div><div class="v">${playerWins}</div><div class="d">${announced ? '本届最终结果' : '12 月 15 日揭晓'}</div></div>
+  </div>
+  <div class="grid-cards">${cards}</div>
+  <div class="notice mt16"><b>评奖规则</b>　评选范围为当年播出的番剧。最佳长篇限定 24 话以上，最佳短篇限定 13 话以内。获奖作品获得知名度与奖金，并在收视、评分、播放量上获得额外加成。</div>`;
+};
+Actions.awardYear = function (ds) { UI.awards.year = +ds.id; renderView(); };
