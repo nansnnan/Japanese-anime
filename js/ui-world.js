@@ -38,6 +38,7 @@ Actions.research = async function (ds) {
   addMoney(-cost, 'research', `研究类型「${t.name}」`, true);
   G.unlockedTypes.push(id);
   G.researchCount++;
+  if (typeof Achievements !== 'undefined') Achievements.check();
   toast('研究完成', `已解锁「${t.name}」。`, 'ok');
   pushNotice(`研究完成：${t.name}`, `花费 ${U.fmtMoney(cost)}，类型已纳入制作范围。`, 'ok');
   updateHUD(); renderView();
@@ -511,3 +512,49 @@ Actions.backTitle = async function () {
   }
 };
 Actions.changelog = function () { openChangelog(); };
+
+/* ===== 成就页面 ===== */
+Views.achievements = function () {
+  const sum = Achievements.summary();
+  const list = Achievements.list();
+  const order = ['common', 'rare', 'legend'];
+  const pct = Math.round(sum.unlocked / sum.total * 100);
+  const tierStats = order.map(tier => {
+    const T = ACHIEVEMENT_TIERS[tier], s = sum.tiers[tier];
+    return `<div class="kpi"><div class="k">${T.name}成就</div><div class="v" style="font-size:18px">${s.unlocked}/${s.total}</div><div class="bar mt8"><i style="width:${s.total ? s.unlocked / s.total * 100 : 0}%"></i></div></div>`;
+  }).join('');
+  const sections = order.map(tier => {
+    const T = ACHIEVEMENT_TIERS[tier];
+    const items = list.filter(a => a.tier === tier);
+    const s = sum.tiers[tier];
+    return `
+    <div class="card mt16">
+      <div class="card-head">
+        <div><div class="card-title">${T.mark} ${T.name}成就</div><div class="card-sub">${s.unlocked}/${s.total} 已解锁 · 每个 ${T.points} 点</div></div>
+        <span class="pill ${tier === 'legend' ? 'warn' : tier === 'rare' ? 'blue' : ''}">${Math.round(s.total ? s.unlocked / s.total * 100 : 0)}%</span>
+      </div>
+      <div class="achievement-list">
+        ${items.map(a => `
+          <div class="ach tier-${tier} ${a.unlocked ? 'on' : 'off'}">
+            <div class="ach-badge">${a.unlocked ? T.mark : '?'}</div>
+            <div class="ach-main">
+              <div class="ach-name">${U.esc(a.name)}</div>
+              <div class="ach-desc">${U.esc(a.desc)}</div>
+            </div>
+            <div class="ach-state">${a.unlocked ? U.esc(a.date) : '未达成'}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  return `
+  <div class="page-head">
+    <div><div class="page-title">成就<small>ACHIEVEMENTS</small></div><div class="page-desc">45 个成就，从初出茅庐到流芳百世。传说级成就远比稀有更难。</div></div>
+    <span class="pill">${sum.points} 点</span>
+  </div>
+  <div class="grid-4">
+    <div class="kpi"><div class="k">总进度</div><div class="v">${sum.unlocked}/${sum.total}</div><div class="bar mt8"><i style="width:${pct}%"></i></div></div>
+    ${tierStats}
+  </div>
+  ${sections}`;
+};

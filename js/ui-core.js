@@ -272,6 +272,15 @@ function enterGame() {
 /* ---------- 更新公告 ---------- */
 const CHANGELOG = [
   {
+    version: '1.0.3',
+    date: '2026-12-03',
+    title: '通关结算与成就',
+    items: [
+      '新增「通关页面」：2030 年 12 月 31 日结束时展示公司档案、财务总览、作品与排行榜成绩、员工与成就统计。',
+      '新增成就系统：45 个成就（30 普通 / 10 稀有 / 5 传说），以成语与古诗词命名，达成时即时解锁并计入成就点数。',
+    ],
+  },
+  {
     version: '1.0.2',
     date: '2026-12-03',
     title: '未来番剧补全',
@@ -317,26 +326,130 @@ function openChangelog() {
 }
 
 /* ---------- 结局 ---------- */
+function playerRanks() {
+  const all = Sim.allRanked();
+  const defs = [
+    ['rating', '收视率', w => achRating(w)],
+    ['score', '评分', w => w.avgScore || 0],
+    ['views', '播放量', w => achViews(w)],
+  ];
+  const res = {};
+  defs.forEach(([k, label, f]) => {
+    const arr = all.filter(w => f(w) > 0).sort((a, b) => f(b) - f(a));
+    const idx = arr.findIndex(w => w.owner === 'player');
+    res[k] = idx >= 0 ? { rank: idx + 1, total: arr.length, work: arr[idx], label } : null;
+  });
+  return res;
+}
 function showEnding() {
+  if (typeof Achievements !== 'undefined') Achievements.check();
   const t = G.totals;
+  const sum = Achievements.summary();
+  const ranks = playerRanks();
+  const inc = sumFinance(G.finance.income);
+  const exp = sumFinance(G.finance.expense);
+  const net = inc - exp;
+  const done = G.works.filter(w => w.status === 'done');
+  const bestScore = done.slice().sort((a, b) => (b.avgScore || 0) - (a.avgScore || 0))[0];
+  const bestRating = done.slice().sort((a, b) => achRating(b) - achRating(a))[0];
+  const bestViews = done.slice().sort((a, b) => achViews(b) - achViews(a))[0];
+  const avgQ = done.length ? done.reduce((a, w) => a + w.quality, 0) / done.length : 0;
+  const totalViews = done.reduce((a, w) => a + achViews(w), 0);
+  const topEmp = G.employees.slice().sort((a, b) => b.skill - a.skill)[0];
+
   let title = '无名制作人';
   if (G.fame >= 5000 && t.awards >= 6) title = '一代传奇 · 名垂青史';
   else if (G.fame >= 2500) title = '业界巨匠';
   else if (G.fame >= 1000) title = '知名制作人';
   else if (G.fame >= 300) title = '小有名气';
+
+  const tierBar = (tier) => {
+    const T = ACHIEVEMENT_TIERS[tier], s = sum.tiers[tier];
+    const pct = s.total ? s.unlocked / s.total * 100 : 0;
+    return `<div style="margin-bottom:10px">
+      <div class="flex-between tiny"><span>${T.name}成就</span><span>${s.unlocked}/${s.total} · ${s.points} 点</span></div>
+      <div class="bar mt8 ${tier === 'legend' ? 'ok' : ''}"><i style="width:${pct}%"></i></div>
+    </div>`;
+  };
+  const rankLine = (key) => {
+    const r = ranks[key];
+    if (!r) return `<div class="list-row"><div class="grow"><div class="t" style="font-size:12.5px">${['rating','score','views'].includes(key) ? '' : ''}${({ rating: '收视率', score: '评分', views: '播放量' })[key]}榜</div><div class="s">没有上榜作品</div></div><span class="pill gray">—</span></div>`;
+    return `<div class="list-row"><div class="grow"><div class="t" style="font-size:12.5px">${r.label}榜 · 第 ${r.rank} 名</div><div class="s">${U.esc(r.work.title)}（共 ${r.total} 部）</div></div><span class="pill ${r.rank === 1 ? '' : 'gray'}">${r.rank === 1 ? '榜首' : 'TOP ' + Math.min(999, r.rank)}</span></div>`;
+  };
+  const incRows = Object.keys(G.finance.income).sort((a, b) => G.finance.income[b] - G.finance.income[a]).slice(0, 4)
+    .map(k => `<div class="list-row" style="padding:6px 0"><div class="grow tiny">${FIN_CATS[k] || k}</div><span class="tiny money-pos">+${U.fmtMoney(G.finance.income[k])}</span></div>`).join('') || '<div class="tiny muted">暂无收入</div>';
+  const expRows = Object.keys(G.finance.expense).sort((a, b) => G.finance.expense[b] - G.finance.expense[a]).slice(0, 4)
+    .map(k => `<div class="list-row" style="padding:6px 0"><div class="grow tiny">${FIN_CATS[k] || k}</div><span class="tiny money-neg">-${U.fmtMoney(G.finance.expense[k])}</span></div>`).join('') || '<div class="tiny muted">暂无支出</div>';
+
   const html = `
-    <div style="text-align:center;padding:8px 0 4px">
-      <div style="font-size:12px;letter-spacing:.2em;color:var(--ink-3)">2030 年 12 月 31 日 · 终幕</div>
-      <div style="font-size:26px;font-weight:900;color:var(--pink-600);margin:12px 0 4px">${U.esc(title)}</div>
-      <div class="muted" style="font-size:13px">${U.esc(G.company.name)}</div>
+  <div class="ending-hero">
+    <div class="tiny" style="letter-spacing:.22em;color:var(--ink-3)">2030 年 12 月 31 日 · 终幕</div>
+    <div class="ending-title">${U.esc(title)}</div>
+    <div class="ending-company">${U.esc(G.company.name)}</div>
+    <div class="chip-list" style="justify-content:center;margin-top:10px">
+      <span class="pill">${G.mode === 'real' ? '现实模式' : '沙盒模式'}</span>
+      <span class="pill gray">Lv.${G.company.level} ${levelInfo().name}</span>
+      <span class="pill gray">${(LOC_MAP[G.company.location] || LOCATIONS[0]).name}</span>
+      <span class="pill gray">主打「${typeName(G.company.mainType)}」</span>
     </div>
-    <div class="grid-3 mt20">
-      <div class="kpi"><div class="k">制作作品</div><div class="v">${t.produced}</div><div class="d">共 ${U.fmtInt(t.episodes)} 话</div></div>
-      <div class="kpi"><div class="k">最终名气</div><div class="v">${Math.round(G.fame)}</div><div class="d">粉丝 ${U.fmtNum(G.fans)} 万</div></div>
-      <div class="kpi"><div class="k">大奖</div><div class="v">${t.awards}</div><div class="d">最高评分 ${t.bestScore || '—'}</div></div>
+  </div>
+
+  <div class="grid-4 mt16">
+    <div class="kpi"><div class="k">最终资金</div><div class="v">${G.mode === 'sandbox' ? '∞' : U.fmtMoney(G.money)}</div><div class="d">累计净利 ${U.fmtMoney(net)}</div></div>
+    <div class="kpi"><div class="k">名气</div><div class="v">${Math.round(G.fame)}</div><div class="d">粉丝 ${U.fmtNum(G.fans)} 万</div></div>
+    <div class="kpi"><div class="k">作品</div><div class="v">${t.produced}</div><div class="d">${U.fmtInt(t.episodes)} 话 · 均质 ${avgQ.toFixed(1)}</div></div>
+    <div class="kpi"><div class="k">年度大奖</div><div class="v">${t.awards}</div><div class="d">成就 ${sum.unlocked}/${sum.total}</div></div>
+  </div>
+
+  <div class="two-col mt16">
+    <div class="card">
+      <div class="card-head"><div class="card-title">最佳作品</div><span class="tiny muted">共 ${done.length} 部完结</span></div>
+      <div class="list-row"><div class="grow"><div class="t">评分最高</div><div class="s">${bestScore ? U.esc(bestScore.title) : '—'}</div></div><b>${bestScore && bestScore.avgScore ? bestScore.avgScore : '—'}</b></div>
+      <div class="list-row"><div class="grow"><div class="t">收视最高</div><div class="s">${bestRating ? U.esc(bestRating.title) : '—'}</div></div><b>${bestRating ? achRating(bestRating).toFixed(2) + '%' : '—'}</b></div>
+      <div class="list-row"><div class="grow"><div class="t">播放最高</div><div class="s">${bestViews ? U.esc(bestViews.title) : '—'}</div></div><b>${bestViews ? U.fmtNum(achViews(bestViews)) : '—'}</b></div>
+      <div class="list-row"><div class="grow"><div class="t">累计播放</div><div class="s">全部完结作品</div></div><b>${U.fmtNum(totalViews)}</b></div>
     </div>
-    <div class="notice mt16">${G.mode === 'real' ? '现实模式下你把一家小工作室带到了 2030 年。' : '沙盒模式里，你写下了一段属于自己的动画史。'}</div>`;
-  Modal.open({ title: '游戏结束', body: html, maskClose: false, foot: [U.els('button', { class: 'btn', onclick: () => { Modal.close(); showIntro(); } }, '重新开始')] });
+    <div class="card">
+      <div class="card-head"><div class="card-title">排行榜名次</div><span class="tiny muted">与全历史作品同台</span></div>
+      ${rankLine('rating')}
+      ${rankLine('score')}
+      ${rankLine('views')}
+      <div class="hint mt8">排名在 2000 年（评分）与 2010 年（播放量）后才有意义。</div>
+    </div>
+  </div>
+
+  <div class="two-col mt16">
+    <div class="card">
+      <div class="card-head"><div class="card-title">财务总览</div><span class="pill ${net >= 0 ? 'ok' : 'bad'}">${net >= 0 ? '盈余' : '亏损'} ${U.fmtMoney(Math.abs(net))}</span></div>
+      <div class="grid-2" style="gap:10px">
+        <div><div class="tiny muted mb8">累计收入 ${U.fmtMoney(inc)}</div>${incRows}</div>
+        <div><div class="tiny muted mb8">累计支出 ${U.fmtMoney(exp)}</div>${expRows}</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">公司与团队</div></div>
+      <div class="list-row"><div class="grow"><div class="t" style="font-size:12.5px">员工</div><div class="s">${G.employees.length} 人 · 上限 ${staffCap()} 人</div></div>${topEmp ? `<span class="pill gray">${U.esc(topEmp.name)} ${Math.round(topEmp.skill)}</span>` : ''}</div>
+      <div class="list-row"><div class="grow"><div class="t" style="font-size:12.5px">研究</div><div class="s">解锁 ${G.unlockedTypes.length}/${ANIME_TYPES.length} 种类型</div></div><span class="pill gray">${G.researchCount} 项</span></div>
+      <div class="list-row"><div class="grow"><div class="t" style="font-size:12.5px">漫画改编</div><div class="s">累计改编 ${G.mangaArchive.length} 部</div></div><span class="pill gray">${G.mangaArchive.length}</span></div>
+      <div class="list-row"><div class="grow"><div class="t" style="font-size:12.5px">存续时间</div><div class="s">1970 年 1 月 — 2030 年 12 月</div></div><span class="pill gray">60 年</span></div>
+    </div>
+  </div>
+
+  <div class="card mt16">
+    <div class="card-head"><div class="card-title">成就</div><span class="pill">${sum.points} 点</span></div>
+    ${tierBar('common')}${tierBar('rare')}${tierBar('legend')}
+    <div class="hint mt8">已解锁 ${sum.unlocked} / ${sum.total}。可在「成就」页查看完整列表。</div>
+  </div>
+
+  <div class="notice mt16">${G.mode === 'real' ? '现实模式下，你把一家小工作室带到了 2030 年。' : '沙盒模式里，你写下了一段属于自己的动画史。'}</div>`;
+
+  Modal.open({
+    title: '通关 · 最终结算', body: html, wide: true, maskClose: false,
+    foot: [
+      U.els('button', { class: 'btn ghost', onclick: () => { Modal.close(); switchView('achievements'); } }, '查看成就'),
+      U.els('button', { class: 'btn', onclick: () => { Modal.close(); showIntro(); } }, '重新开始'),
+    ],
+  });
 }
 function showBankrupt() {
   const html = `

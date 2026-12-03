@@ -2,7 +2,7 @@
 const SAVE_KEY = 'anime_studio_save_v1';
 
 const G = {
-  version: '1.0.2',
+  version: '1.0.3',
   mode: 'real',
   started: false,
   speed: 0,
@@ -22,7 +22,8 @@ const G = {
   mangaArchive: [],
   ledger: [],
   finance: { income: {}, expense: {} },
-  totals: { produced: 0, episodes: 0, awards: 0, bestScore: 0, bestRating: 0, bestViews: 0 },
+  totals: { produced: 0, episodes: 0, awards: 0, bestScore: 0, bestRating: 0, bestViews: 0, hired: 0 },
+  achievements: {},
   flags: {},
   lastMonth: 197001,
   notices: [],
@@ -78,6 +79,7 @@ function upgradeCompany() {
   G.company.level += 1;
   pushNotice(`公司升格为「${n.name}」`, `员工上限 ${n.cap} 人，制作质量 +${n.quality}，每月维护费提升。`, 'ok');
   toast('公司升格', `${n.name} · ${n.desc}`, 'ok');
+  if (typeof Achievements !== 'undefined') Achievements.check();
   return true;
 }
 
@@ -133,6 +135,8 @@ function hireEmployee(id) {
   e.hired = true; e.hiredAt = { ...G.date };
   G.employees.push(e);
   G.jobMarket.splice(i, 1);
+  G.totals.hired = (G.totals.hired || 0) + 1;
+  if (typeof Achievements !== 'undefined') Achievements.check();
   toast('签约成功', `${e.name} · ${roleName(e.role)}　${U.fmtMoney(e.hireFee)}`, 'ok');
   return { ok: true };
 }
@@ -172,7 +176,8 @@ function newGame(opts) {
   G.employees = []; G.jobMarket = [];
   G.projects = []; G.works = []; G.mangaOffers = []; G.mangaArchive = [];
   G.ledger = []; G.finance = { income: {}, expense: {} };
-  G.totals = { produced: 0, episodes: 0, awards: 0, bestScore: 0, bestRating: 0, bestViews: 0 };
+  G.totals = { produced: 0, episodes: 0, awards: 0, bestScore: 0, bestRating: 0, bestViews: 0, hired: 0 };
+  G.achievements = {};
   G.flags = {}; G.lastMonth = 197001; G.notices = []; G.log = [];
   G.unlockedTypes = [opts.mainType];
   G.researchCount = 0;
@@ -221,6 +226,9 @@ function applySave(snap) {
     G.worldWorks.forEach(w => Sim.enrichWorldWork(w));
   }
   if (!G.notices) G.notices = [];
+  if (!G.achievements) G.achievements = {};
+  if (!G.totals) G.totals = { produced: 0, episodes: 0, awards: 0, bestScore: 0, bestRating: 0, bestViews: 0, hired: 0 };
+  if (G.totals.hired == null) G.totals.hired = 0;
   G.speed = 0;
 }
 function hasSave() {

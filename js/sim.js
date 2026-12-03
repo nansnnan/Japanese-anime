@@ -211,6 +211,7 @@ const Sim = {
 
     pushNotice(`《${w.title}》完结`, `平均收视 ${w.avgRating}%${w.avgScore ? ' · 综合评分 ' + w.avgScore : ''}${w.viewTotal ? ' · 播放 ' + U.fmtNum(w.viewTotal) : ''}`, 'ok');
     logLine(`《${w.title}》完结，收入合计 ${U.fmtMoney(w.revenue || 0)}`);
+    if (typeof Achievements !== 'undefined') Achievements.check();
   },
 
   /* ---------- 制作质量 ---------- */
@@ -315,6 +316,8 @@ const Sim = {
 
     // 漫画提案
     this.maybeMangaOffer();
+
+    if (typeof Achievements !== 'undefined') Achievements.check();
 
     // 现实模式破产
     if (G.mode === 'real' && G.money < -20000000 && !G.flags.bankrupt) {
