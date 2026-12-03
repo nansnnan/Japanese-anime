@@ -386,12 +386,29 @@ Actions.newProject = function () {
   UI.production.step = 0;
   renderView();
 };
-Actions.cancelDraft = async function () {
-  const ok = await confirmDialog('放弃企划', '当前编辑的内容不会保存。', '放弃');
-  if (!ok) return;
-  UI.production.draft = null;
-  UI.production.step = 0;
-  switchView('production');
+Actions.cancelDraft = function () {
+  const foot = U.els('div', { class: 'flex' });
+  const keep = U.els('button', { class: 'btn ghost' }, '继续编辑');
+  keep.onclick = () => Modal.close();
+  const drop = U.els('button', { class: 'btn' }, '放弃企划');
+  drop.onclick = () => {
+    UI.production.draft = null;
+    UI.production.step = 0;
+    Modal.close();
+    UI.view = 'production';
+    U.$$('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === 'production'));
+    renderView();
+    const v = U.$('#view');
+    if (v) v.scrollTop = 0;
+  };
+  foot.appendChild(keep);
+  foot.appendChild(drop);
+  Modal.open({
+    title: '放弃企划',
+    body: '<div class="notice">当前编辑的内容不会保存，将返回番剧制作的初始页面。</div>',
+    foot,
+    maskClose: true,
+  });
 };
 Actions.prevStep = function () {
   persistDraftInputs();
