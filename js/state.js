@@ -2,7 +2,7 @@
 const SAVE_KEY = 'anime_studio_save_v1';
 
 const G = {
-  version: '1.0.1',
+  version: '1.0.2',
   mode: 'real',
   started: false,
   speed: 0,
