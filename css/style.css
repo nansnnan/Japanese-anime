@@ -331,7 +331,7 @@ button.chip:hover{border-color:var(--pink-300)}
 .ep-row input{width:100%;padding:7px 10px;border-radius:8px;border:1px solid var(--line);font-size:12.5px;outline:none}
 .ep-row input:focus{border-color:var(--pink-300)}
 
-.song-row{display:grid;grid-template-columns:86px 1fr 78px 108px 80px 1fr 32px;gap:6px;align-items:center;padding:6px 0;min-width:720px}
+.song-row{display:grid;grid-template-columns:86px 1fr 96px 108px 80px 1fr 32px;gap:6px;align-items:center;padding:6px 0;min-width:740px}
 .song-scroll{overflow-x:auto}
 .song-head span{font-size:11px;color:var(--ink-3);font-weight:700}
 .song-row select,.song-row input{padding:7px 9px;border-radius:8px;border:1px solid var(--line);font-size:12.5px;outline:none;width:100%}
@@ -380,7 +380,7 @@ button.chip:hover{border-color:var(--pink-300)}
   .form-grid{grid-template-columns:1fr}
   .review-sites{grid-template-columns:repeat(2,1fr)}
   .ep-row{grid-template-columns:40px 1fr 110px 30px}
-  .song-row{grid-template-columns:64px 1fr 64px 84px 64px 1fr 28px;min-width:640px}
+  .song-row{grid-template-columns:64px 1fr 84px 84px 64px 1fr 28px;min-width:660px}
   .song-row .ep-sel{grid-column:auto}
   .song-row .ep-sel{grid-column:1/-1}
 }
@@ -423,3 +423,10 @@ button.chip:hover{border-color:var(--pink-300)}
 .award-nom{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;font-size:12.5px;color:var(--ink-2)}
 .award-nom.win{background:var(--pink-50);font-weight:700;color:var(--pink-600)}
 .award-nom.mine{outline:1px dashed var(--pink-200)}
+
+/* 歌曲：全部剧集切换 */
+.ep-pick{display:flex;gap:4px;align-items:center;min-width:0}
+.ep-pick input{min-width:0}
+.all-btn{flex:0 0 34px;height:32px;border-radius:8px;background:var(--pink-50);color:var(--pink-500);font-size:11px;font-weight:700;border:1px solid var(--line)}
+.all-btn:hover{border-color:var(--pink-300)}
+.all-btn.on{background:var(--pink-400);color:#fff;border-color:var(--pink-400)}

@@ -285,7 +285,10 @@ function draftSongs(d) {
     <div class="song-row">
       <select data-song-kind="${i}">${opts(s.kind)}</select>
       <input data-song-title="${i}" value="${U.esc(s.title)}" placeholder="曲名" maxlength="40">
-      <input data-song-ep="${i}" type="number" min="1" max="65535" value="${s.episode || 1}" placeholder="第几话">
+      <div class="ep-pick">
+        <input data-song-ep="${i}" type="number" min="1" max="65535" value="${s.episode || 1}" placeholder="第几话" ${s.all ? 'disabled' : ''}>
+        <button class="all-btn ${s.all ? 'on' : ''}" data-action="toggleSongAll" data-i="${i}" title="全部剧集都用这首歌">全</button>
+      </div>
       <input data-song-time="${i}" value="${U.esc(s.time || '')}" placeholder="播放位置 0:00" maxlength="10">
       <input data-song-dur="${i}" value="${U.esc(s.dur ? durLabel(s.dur) : '')}" placeholder="时长 3:30">
       <input data-song-info="${i}" value="${U.esc(s.info || '')}" placeholder="演唱 / 作词作曲" maxlength="40">
@@ -294,17 +297,17 @@ function draftSongs(d) {
 
   return `
   <div class="flex-between mb12">
-    <div><div class="card-title">片头曲 / 片尾曲 / 插曲</div><div class="card-sub">可自定义曲名、第几话、播放位置、时长与演唱信息。</div></div>
+    <div><div class="card-title">片头曲 / 片尾曲 / 插曲</div><div class="card-sub">可自定义曲名、集数（可一键全选）、播放位置、时长与演唱信息。</div></div>
     <button class="btn soft sm" data-action="addSong" ${canMusic ? '' : 'disabled'}>＋ 添加歌曲</button>
   </div>
   ${!canMusic ? `<div class="notice mb12"><b>需要音乐制作人</b>　先去「员工」页招聘一位「音乐制作人」，才能制作 OP / ED / 插曲。没有音乐也能立项，但作品质量会低一些。</div>` : ''}
   <div class="song-scroll">
     <div class="song-row song-head">
-      <span>类型</span><span>曲名</span><span>第几话</span><span>播放位置</span><span>时长</span><span>演唱 / 信息</span><span></span>
+      <span>类型</span><span>曲名</span><span>集数</span><span>播放位置</span><span>时长</span><span>演唱 / 信息</span><span></span>
     </div>
     ${rows}
   </div>
-  <div class="notice mt12">歌曲制作费已计入项目成本：每首约 ${U.fmtMoney(3500000 * Sim.inflation(G.date.y))}。已添加 ${d.songs.length} 首。</div>`;
+  <div class="notice mt12">点击「全」可让这首歌在每一话的同一时间播放；再点一次恢复单集。歌曲制作费已计入成本：每首约 ${U.fmtMoney(3500000 * Sim.inflation(G.date.y))}。已添加 ${d.songs.length} 首。</div>`;
 }
 
 function draftConfirm(d) {
@@ -501,13 +504,22 @@ Actions.addSong = function () {
   if (!d) return;
   if (!hasRole('musicproducer')) { toast('缺少音乐制作人', '先招聘音乐制作人。', 'warn'); return; }
   if (d.songs.length >= 24) { toast('数量上限', '一部作品最多 24 首歌曲。', 'warn'); return; }
-  d.songs.push({ kind: d.songs.length === 0 ? 'op' : d.songs.length === 1 ? 'ed' : 'insert', title: '', time: '0:00', dur: 240, info: '', episode: 1 });
+  d.songs.push({ kind: d.songs.length === 0 ? 'op' : d.songs.length === 1 ? 'ed' : 'insert', title: '', time: '0:00', dur: 240, info: '', episode: 1, all: false });
   renderView();
 };
 Actions.removeSong = function (ds) {
   persistDraftInputs();
   if (!UI.production.draft) return;
   UI.production.draft.songs.splice(+ds.i, 1);
+  renderView();
+};
+Actions.toggleSongAll = function (ds) {
+  persistDraftInputs();
+  const d = UI.production.draft;
+  if (!d) return;
+  const s = d.songs[+ds.i];
+  if (!s) return;
+  s.all = !s.all;
   renderView();
 };
 Actions.submitProject = function () {
@@ -588,7 +600,7 @@ function persistDraftInputs() {
   U.$$('[data-song-time]').forEach(inp => { const i = +inp.dataset.songTime; if (d.songs[i]) d.songs[i].time = inp.value; });
   U.$$('[data-song-dur]').forEach(inp => { const i = +inp.dataset.songDur; if (!d.songs[i]) return; const v = parseDur(inp.value); if (v != null) d.songs[i].dur = U.clamp(v, 5, 3600); });
   U.$$('[data-song-info]').forEach(inp => { const i = +inp.dataset.songInfo; if (d.songs[i]) d.songs[i].info = inp.value; });
-  U.$$('[data-song-ep]').forEach(inp => { const i = +inp.dataset.songEp; if (d.songs[i]) d.songs[i].episode = U.clamp(parseInt(inp.value) || 1, 1, d.episodeCount); });
+  U.$$('[data-song-ep]').forEach(inp => { const i = +inp.dataset.songEp; if (!d.songs[i] || d.songs[i].all) return; d.songs[i].episode = U.clamp(parseInt(inp.value) || 1, 1, d.episodeCount); });
   // 声优
   U.$$('[data-va]').forEach(sel => {
     const c = d.cast.find(x => x.id === sel.dataset.va);
@@ -655,7 +667,7 @@ Actions.viewWork = function (ds) {
     </div>
     <div class="mt16">
       <div class="card-title mb8">歌曲</div>
-      ${(w.songs && w.songs.length) ? w.songs.map(s => `<div class="list-row"><span class="pill">${({ op: 'OP', ed: 'ED', insert: 'IN' })[s.kind]}</span><div class="grow"><div class="t">${U.esc(s.title || '未命名')}</div><div class="s">第 ${s.episode} 话 · ${U.esc(s.time || '')}${s.dur ? ' · ' + durLabel(s.dur) : ''}${s.info ? ' · ' + U.esc(s.info) : ''}</div></div></div>`).join('') : '<div class="muted small">没有歌曲。</div>'}
+      ${(w.songs && w.songs.length) ? w.songs.map(s => `<div class="list-row"><span class="pill">${({ op: 'OP', ed: 'ED', insert: 'IN' })[s.kind]}</span><div class="grow"><div class="t">${U.esc(s.title || '未命名')}</div><div class="s">${s.all ? '全话' : '第 ' + s.episode + ' 话'} · ${U.esc(s.time || '')}${s.dur ? ' · ' + durLabel(s.dur) : ''}${s.info ? ' · ' + U.esc(s.info) : ''}</div></div></div>`).join('') : '<div class="muted small">没有歌曲。</div>'}
     </div>`;
   Modal.open({ title: w.title, sub: `${typeName(w.type)} · ${w.episodes.length} 话 · ${w.premiere.y} 年 ${w.premiere.m} 月`, body, wide: true });
 };
