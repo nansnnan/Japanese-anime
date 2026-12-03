@@ -164,7 +164,7 @@ const Sim = {
     G.fans += epFans;
     G.fame += (w.quality / 100) * 0.6 * (year >= 2010 ? 1.3 : 1);
 
-    w.nextAir = U.addDays(w.nextAir, 7);
+    w.nextAir = U.addDays(w.nextAir, w.intervalDays || 7);
     if (w.airedCount >= w.episodes.length) this.finishWork(w);
   },
 

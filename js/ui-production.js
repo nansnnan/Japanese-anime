@@ -1,6 +1,18 @@
 /* ===== 番剧制作 ===== */
 UI.production = { draft: null, step: 0 };
 
+const FREQ_PRESETS = [
+  { days: 1, label: '每日一话' },
+  { days: 7, label: '每周一话' },
+  { days: 14, label: '隔周一话' },
+  { days: 30, label: '每月一话' },
+];
+function freqLabel(days) {
+  const n = +days || 7;
+  const p = FREQ_PRESETS.find(x => x.days === n);
+  return p ? p.label : `每 ${n} 天一话`;
+}
+
 const BUDGETS = {
   low:  { name: '精简预算', mul: 0.75, q: -7, desc: '压成本，画面与演出会明显缩水。' },
   std:  { name: '标准预算', mul: 1.0,  q: 0,  desc: '业界常规投入。' },
@@ -30,6 +42,7 @@ function makeDraft() {
     premiere: nextMonthDate(),
     tvId: 'fuji',
     platformIds: [],
+    intervalDays: 7,
     budget: 'std',
     cast: [],
     songs: [],
@@ -94,7 +107,7 @@ function projectCard(p) {
       <div class="grow" style="min-width:0">
         <div style="font-weight:800;font-size:14.5px;line-height:1.4">${U.esc(p.title)}</div>
         <div class="tiny muted mt8">${typeName(p.type)} · ${p.episodes.length} 话</div>
-        <div class="tiny muted">${p.premiere.y}.${String(p.premiere.m).padStart(2, '0')} 首映 · ${p.status === 'ready' ? '待播' : '制作中'}</div>
+        <div class="tiny muted">${p.premiere.y}.${String(p.premiere.m).padStart(2, '0')} 首映 · ${freqLabel(p.intervalDays)} · ${p.status === 'ready' ? '待播' : '制作中'}</div>
         <div class="bar mt12" data-prog="${p.id}"><i style="width:${prog}%"></i></div>
         <div class="tiny muted mt8">${st}　${prog}%</div>
       </div>
@@ -112,7 +125,7 @@ function workCard(w) {
           <div style="font-weight:800;font-size:14.5px;line-height:1.4">${U.esc(w.title)}</div>
           <span class="pill ${w.status === 'airing' ? 'warn' : 'gray'}">${w.status === 'airing' ? '播出中' : '完结'}</span>
         </div>
-        <div class="tiny muted mt8">${typeName(w.type)} · ${w.episodes.length} 话 · ${w.premiere.y}.${String(w.premiere.m).padStart(2, '0')}</div>
+        <div class="tiny muted mt8">${typeName(w.type)} · ${w.episodes.length} 话 · ${freqLabel(w.intervalDays)} · ${w.premiere.y}.${String(w.premiere.m).padStart(2, '0')}</div>
         <div class="flex mt8" style="gap:14px;flex-wrap:wrap">
           <span class="tiny">质量 <b>${w.quality.toFixed(1)}</b></span>
           <span class="tiny">收视 <b>${w.avgRating != null ? w.avgRating + '%' : (w.ratings && w.ratings.length ? (w.ratings.reduce((a, b) => a + b, 0) / w.ratings.length).toFixed(1) + '%' : '—')}</b></span>
@@ -201,6 +214,18 @@ function draftBasic(d) {
         ${stations.map(s => `<option value="${s.id}" ${d.tvId === s.id ? 'selected' : ''}>${s.name}（规模 ${s.scale}）</option>`).join('')}
       </select>
       <div class="hint">电视台规模影响收视基本盘与 TV 展费。</div>
+    </div>
+    <div class="field full">
+      <label>更新频率</label>
+      <div class="chip-list" id="dFreq">
+        ${FREQ_PRESETS.map(f => `<button class="chip ${d.intervalDays === f.days ? 'sel' : ''}" data-freq="${f.days}">${f.label}</button>`).join('')}
+      </div>
+      <div class="flex mt8">
+        <span class="tiny muted">自定义</span>
+        <input class="input" id="dInterval" type="number" min="1" max="365" value="${d.intervalDays}" style="width:92px;padding:7px 10px">
+        <span class="tiny muted">天一话</span>
+      </div>
+      <div class="hint">决定开播后每隔多少天更新一集。每月一话的长篇需要更长时间才能播完。</div>
     </div>
     <div class="field full">
       <label>网络平台 ${canWeb ? '（可多选）' : '（2010 年前尚不存在网络平台）'}</label>
@@ -325,6 +350,7 @@ function draftConfirm(d) {
         <tr><td>类型</td><td>${typeName(d.type)}</td></tr>
         <tr><td>集数 / 时长</td><td>${d.episodeCount} 话 · 平均 ${durLabel(Math.round(d.episodes.reduce((a, e) => a + e.dur, 0) / d.episodes.length))}</td></tr>
         <tr><td>首映</td><td>${d.premiere.y} 年 ${d.premiere.m} 月 ${d.premiere.d} 日</td></tr>
+        <tr><td>更新频率</td><td>${freqLabel(d.intervalDays)}</td></tr>
         <tr><td>电视台</td><td>${Sim.station(d.tvId).name}</td></tr>
         <tr><td>网络平台</td><td>${d.platformIds.length ? d.platformIds.map(id => Sim.platform(id).name).join('、') : '—'}</td></tr>
         <tr><td>预算档位</td><td>${BUDGETS[d.budget].name}</td></tr>
@@ -585,6 +611,7 @@ function persistDraftInputs() {
   const mm = U.$('#dMonth'); if (mm) d.premiere.m = parseInt(mm.value);
   const dd = U.$('#dDay'); if (dd) d.premiere.d = parseInt(dd.value);
   const st = U.$('#dStation'); if (st) d.tvId = st.value;
+  const iv = U.$('#dInterval'); if (iv) d.intervalDays = U.clamp(parseInt(iv.value) || 7, 1, 365);
   // 单集
   U.$$('[data-ep-title]').forEach(inp => {
     const i = +inp.dataset.epTitle; if (d.episodes[i]) d.episodes[i].title = inp.value || `第 ${i + 1} 话`;
@@ -613,6 +640,21 @@ function bindProductionEvents() {
   const d = UI.production.draft;
   if (!d) return;
   const root = U.$('#view');
+  U.$$('#dFreq .chip', root).forEach(ch => {
+    ch.addEventListener('click', () => {
+      d.intervalDays = +ch.dataset.freq;
+      U.$$('#dFreq .chip', root).forEach(x => x.classList.toggle('sel', x === ch));
+      const inp = U.$('#dInterval', root);
+      if (inp) inp.value = d.intervalDays;
+    });
+  });
+  const ivEl = U.$('#dInterval', root);
+  if (ivEl) {
+    ivEl.addEventListener('change', () => {
+      d.intervalDays = U.clamp(parseInt(ivEl.value) || 7, 1, 365);
+      U.$$('#dFreq .chip', root).forEach(x => x.classList.toggle('sel', +x.dataset.freq === d.intervalDays));
+    });
+  }
   U.$$('#dPlatforms .chip', root).forEach(ch => {
     ch.addEventListener('click', () => {
       const id = ch.dataset.pid;
@@ -669,5 +711,5 @@ Actions.viewWork = function (ds) {
       <div class="card-title mb8">歌曲</div>
       ${(w.songs && w.songs.length) ? w.songs.map(s => `<div class="list-row"><span class="pill">${({ op: 'OP', ed: 'ED', insert: 'IN' })[s.kind]}</span><div class="grow"><div class="t">${U.esc(s.title || '未命名')}</div><div class="s">${s.all ? '全话' : '第 ' + s.episode + ' 话'} · ${U.esc(s.time || '')}${s.dur ? ' · ' + durLabel(s.dur) : ''}${s.info ? ' · ' + U.esc(s.info) : ''}</div></div></div>`).join('') : '<div class="muted small">没有歌曲。</div>'}
     </div>`;
-  Modal.open({ title: w.title, sub: `${typeName(w.type)} · ${w.episodes.length} 话 · ${w.premiere.y} 年 ${w.premiere.m} 月`, body, wide: true });
+  Modal.open({ title: w.title, sub: `${typeName(w.type)} · ${w.episodes.length} 话 · ${freqLabel(w.intervalDays)} · ${w.premiere.y} 年 ${w.premiere.m} 月`, body, wide: true });
 };
