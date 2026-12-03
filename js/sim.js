@@ -360,9 +360,15 @@ const Sim = {
 
   /* ---------- 排行榜数据 ---------- */
   allRanked() {
-    const cur = G.date.y;
-    const world = G.worldWorks.filter(w => w.year <= cur);
-    return world.concat(G.works.filter(w => w.premiere.y <= cur && (w.status === 'airing' || w.status === 'done')));
+    const cur = G.date;
+    const world = G.worldWorks.filter(w => {
+      const d = { y: w.year, m: w.month || 1, d: 1 };
+      return U.cmpDate(d, cur) <= 0;
+    });
+    const mine = G.works.filter(w =>
+      w.premiere && U.cmpDate(w.premiere, cur) <= 0 && (w.status === 'airing' || w.status === 'done')
+    );
+    return world.concat(mine);
   },
 
   /* ---------- 存档后恢复播出 ---------- */
