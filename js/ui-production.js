@@ -534,6 +534,7 @@ Actions.submitProject = function () {
     logLine(`立项《${p.title}》，预算 ${U.fmtMoney(cost)}`);
     renderView();
     updateHUD();
+    if (G.speed === 0) setSpeed(1);
   });
 };
 

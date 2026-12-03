@@ -67,22 +67,36 @@ const Modal = {
 
 function confirmDialog(title, body, okText, cancelText) {
   return new Promise(resolve => {
-    const ok = U.els('button', { class: 'btn', onclick: () => { Modal.close(); resolve(true); } }, okText || '确定');
-    const cancel = U.els('button', { class: 'btn ghost', onclick: () => { Modal.close(); resolve(false); } }, cancelText || '取消');
-    Modal.open({ title, body, foot: [cancel, ok], maskClose: false, onClose: () => resolve(false) });
+    let done = false;
+    const finish = (v) => {
+      if (done) return;
+      done = true;
+      Modal.close();
+      resolve(v);
+    };
+    const ok = U.els('button', { class: 'btn', onclick: () => finish(true) }, okText || '确定');
+    const cancel = U.els('button', { class: 'btn ghost', onclick: () => finish(false) }, cancelText || '取消');
+    Modal.open({ title, body, foot: [cancel, ok], maskClose: false, onClose: () => { if (!done) { done = true; resolve(false); } } });
   });
 }
 
 function selectDialog(title, body, options) {
   return new Promise(resolve => {
+    let done = false;
+    const finish = (v) => {
+      if (done) return;
+      done = true;
+      Modal.close();
+      resolve(v);
+    };
     const wrap = U.els('div');
     options.forEach(o => {
       const b = U.els('button', { class: 'btn ghost btn-block', style: 'margin-bottom:10px;justify-content:flex-start' });
       b.innerHTML = `<div style="text-align:left"><b>${U.esc(o.label)}</b><div class="tiny muted" style="margin-top:3px">${U.esc(o.desc || '')}</div></div>`;
-      b.onclick = () => { Modal.close(); resolve(o.value); };
+      b.onclick = () => finish(o.value);
       wrap.appendChild(b);
     });
-    Modal.open({ title, body, foot: [U.els('button', { class: 'btn ghost', onclick: () => { Modal.close(); resolve(null); } }, '取消')], onClose: () => resolve(null) });
+    Modal.open({ title, body, foot: [U.els('button', { class: 'btn ghost', onclick: () => finish(null) }, '取消')], onClose: () => { if (!done) { done = true; resolve(null); } } });
   });
 }
 
@@ -271,6 +285,15 @@ function enterGame() {
 
 /* ---------- 更新公告 ---------- */
 const CHANGELOG = [
+  {
+    version: '1.0.7',
+    date: '2026-12-03',
+    title: '确认操作修复',
+    items: [
+      '修复确认弹窗返回值错误导致立项、公司升格、类型研究、解雇、漫画改编等确认操作无法生效的问题。',
+      '立项成功后若游戏处于暂停状态，自动开始推进时间。',
+    ],
+  },
   {
     version: '1.0.6',
     date: '2026-12-03',
