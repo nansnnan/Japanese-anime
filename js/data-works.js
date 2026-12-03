@@ -654,7 +654,7 @@ const EXTRA_WORKS_RAW = [
   [2030, 12, '孤独摇滚 最终季', 'band', 93],
 ];
 
-/* 清洗：过滤类型不存在的占位数据，并按 年+月+标题 去重 */
+/* 清洗：过滤类型不存在的占位数据，按 年+月+标题 去重，并按年份、月份排序 */
 const _seenWork = new Set();
 const WORLD_WORKS = WORLD_WORKS_RAW.concat(EXTRA_WORKS_RAW)
   .filter(r => {
@@ -664,6 +664,7 @@ const WORLD_WORKS = WORLD_WORKS_RAW.concat(EXTRA_WORKS_RAW)
     _seenWork.add(key);
     return true;
   })
+  .sort((a, b) => a[0] - b[0] || a[1] - b[1])
   .map((r, i) => ({
     id: 'w' + i,
     year: r[0], month: r[1], title: r[2], type: r[3], quality: r[4],
