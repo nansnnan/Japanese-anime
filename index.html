@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>日本番剧制作 · ANIME STUDIO</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- 开场：模式 + 公司创建 -->
+  <div id="intro" class="intro">
+    <div class="intro-card">
+      <div class="intro-logo">日本番剧制作</div>
+      <div class="intro-sub">ANIME PRODUCTION SIMULATOR · 1970 → 2030</div>
+      <div class="intro-body" id="introBody"></div>
+    </div>
+  </div>
+
+  <!-- 主界面 -->
+  <div id="game" class="game hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <div class="brand-text">
+          <b>ANIME STUDIO</b>
+          <span id="brandCompany">—</span>
+        </div>
+      </div>
+      <nav class="nav" id="nav">
+        <button class="nav-item active" data-view="company">公司</button>
+        <button class="nav-item" data-view="production">番剧制作</button>
+        <button class="nav-item" data-view="staff">员工</button>
+        <button class="nav-item" data-view="lab">类型研究所</button>
+        <button class="nav-item" data-view="tv">TV 电视台</button>
+        <button class="nav-item" data-view="reviews">评分网站</button>
+        <button class="nav-item" data-view="streaming">视频平台</button>
+        <button class="nav-item" data-view="rankings">排行榜</button>
+        <button class="nav-item" data-view="finance">收支</button>
+        <button class="nav-item" data-view="manga">漫画改编</button>
+        <button class="nav-item" data-view="settings">设置 / 存档</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="ver">v<span id="verNo">1.0.0</span></div>
+        <div class="changelog-link" id="openChangelog">更新公告</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="clock">
+            <div class="clock-date" id="clockDate">1970 年 1 月 1 日</div>
+            <div class="clock-era" id="clockEra">昭和 45 年</div>
+          </div>
+          <div class="speed-ctl" id="speedCtl">
+            <button data-speed="0" class="sp sp-pause" title="暂停">❚❚</button>
+            <button data-speed="1" class="sp active">×1</button>
+            <button data-speed="2" class="sp">×2</button>
+            <button data-speed="4" class="sp">×4</button>
+            <button data-speed="8" class="sp">×8</button>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="stat"><span class="stat-k">资金</span><b id="hudMoney">—</b></div>
+          <div class="stat"><span class="stat-k">名气</span><b id="hudFame">—</b></div>
+          <div class="stat"><span class="stat-k">粉丝</span><b id="hudFans">—</b></div>
+          <div class="stat"><span class="stat-k">公司等级</span><b id="hudLevel">—</b></div>
+        </div>
+      </header>
+
+      <section class="view" id="view"></section>
+    </main>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-root"></div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/data-types.js"></script>
+<script src="js/data-world.js"></script>
+<script src="js/data-works.js"></script>
+<script src="js/state.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ui-core.js"></script>
+<script src="js/ui-company.js"></script>
+<script src="js/ui-production.js"></script>
+<script src="js/ui-staff.js"></script>
+<script src="js/ui-world.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
